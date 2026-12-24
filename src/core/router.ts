@@ -1,8 +1,17 @@
+import { getCooldownRemaining, markCooldown } from "../util/cooldown.ts";
 import { SearchProviderError, type SearchOptions, type SearchProvider, type SearchResponse } from "./types.ts";
+
+const RATE_LIMIT_COOLDOWN_MS = 30_000;
+
+export interface RouteFallback {
+  provider: string;
+  error: string;
+}
 
 export interface RouteResult {
   response: SearchResponse;
   attempted: string[];
+  fallbacks: RouteFallback[];
 }
 
 export async function routeSearch(
@@ -10,24 +19,29 @@ export async function routeSearch(
   providers: readonly SearchProvider[],
   options: SearchOptions,
   requested?: string[],
+  maxCandidates?: number,
 ): Promise<RouteResult> {
-  const candidates = selectProviders(providers, requested);
+  const candidates = selectProviders(providers, requested).slice(0, maxCandidates);
   if (candidates.length === 0) {
     throw new Error("No search provider available");
   }
   const attempted: string[] = [];
-  const errors: string[] = [];
+  const fallbacks: RouteFallback[] = [];
   for (const provider of candidates) {
     attempted.push(provider.name);
     try {
       const response = await provider.search(query, options);
-      return { response, attempted };
+      return { response, attempted, fallbacks };
     } catch (err) {
       if (err instanceof SearchProviderError && err.kind === "aborted") throw err;
-      errors.push(`${provider.name}: ${err instanceof Error ? err.message : String(err)}`);
+      const reason = err instanceof Error ? err.message : String(err);
+      fallbacks.push({ provider: provider.name, error: reason });
+      if (err instanceof SearchProviderError && err.kind === "rate-limited") {
+        markCooldown(provider.name, RATE_LIMIT_COOLDOWN_MS);
+      }
     }
   }
-  throw new Error(`All providers failed:\n${errors.join("\n")}`);
+  throw new Error(`All providers failed:\n${fallbacks.map(item => `${item.provider}: ${item.error}`).join("\n")}`);
 }
 
 export function selectProviders(
@@ -35,7 +49,7 @@ export function selectProviders(
   requested?: string[],
 ): SearchProvider[] {
   if (!requested || requested.length === 0) {
-    return providers.filter(provider => provider.isAvailable());
+    return providers.filter(provider => provider.isAvailable() && getCooldownRemaining(provider.name) === 0);
   }
   const byName = new Map(providers.map(provider => [provider.name, provider]));
   return requested.map(name => {

@@ -26,19 +26,25 @@ export async function runSearch(args: ParsedArgs, config: CliConfig, deps: Searc
   const lines: string[] = [];
   for (const query of queryList) {
     const started = deps.now();
-    const { response, attempted } = await routeSearch(query, deps.providers, {
-      limit,
-      timeoutMs,
-      freshness: args.freshness,
-      domain: args.domain,
-      excludeDomain: args.excludeDomain,
-    }, requested);
+    const { response, attempted, fallbacks } = await routeSearch(
+      query,
+      deps.providers,
+      {
+        limit,
+        timeoutMs,
+        freshness: args.freshness,
+        domain: args.domain,
+        excludeDomain: args.excludeDomain,
+      },
+      requested,
+      args.noFallback ? 1 : undefined,
+    );
     const output: SearchOutput = {
       query: response.query,
       provider: response.provider,
       results: response.results,
-      meta: { durationMs: deps.now() - started, attempted },
-      warnings: [],
+      meta: { durationMs: deps.now() - started, attempted, fallbacks },
+      warnings: fallbacks.map(item => `${item.provider} failed: ${item.error.split("\n")[0]}`),
     };
     lines.push(formatSearchOutput(output, args.stdin ? "jsonl" : format));
   }

@@ -2,12 +2,12 @@
 import { loadConfig, resolveConfigPath } from "./src/core/config.ts";
 import { HELP_TEXT, parseArgs } from "./src/cli/args.ts";
 import { CliError, toCliError } from "./src/cli/error.ts";
-import { createExaMcpProvider } from "./src/providers/exa-mcp.ts";
+import { buildProviders } from "./src/core/registry.ts";
 import { runSearch } from "./src/commands/search.ts";
 import { runProviders } from "./src/commands/providers.ts";
 import { runDoctor } from "./src/commands/doctor.ts";
 import { formatErrorOutput } from "./src/output/format.ts";
-import type { OutputFormat, SearchProvider } from "./src/core/types.ts";
+import type { OutputFormat } from "./src/core/types.ts";
 
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
       return;
     }
     const config = loadConfig(args.configPath ?? resolveConfigPath());
-    const providers: SearchProvider[] = [createExaMcpProvider({ url: config.exaMcpUrl })];
+    const providers = buildProviders(config);
     switch (args.command) {
       case "providers":
         process.stdout.write(`${runProviders(providers, format)}\n`);

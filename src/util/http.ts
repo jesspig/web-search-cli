@@ -5,41 +5,23 @@ export interface JsonRpcResponse {
   error?: { message?: string };
 }
 
-export async function postJsonRpc(
+export async function requestText(
   url: string,
-  payload: unknown,
-  headers: Record<string, string>,
+  init: RequestInit,
   timeoutMs: number,
   provider: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
-): Promise<JsonRpcResponse> {
+): Promise<{ status: number; text: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error("timeout")), timeoutMs);
   const onAbort = () => controller.abort(signal?.reason);
   signal?.addEventListener("abort", onAbort, { once: true });
 
   try {
-    const response = await fetchImpl(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-    if (response.status === 429) {
-      throw new SearchProviderError(provider, "rate-limited", `HTTP 429 from ${provider}`);
-    }
-    if (!response.ok) {
-      throw new SearchProviderError(provider, "network", `HTTP ${response.status} from ${provider}`);
-    }
-    const text = await response.text();
-    try {
-      return JSON.parse(text) as JsonRpcResponse;
-    } catch {
-      return parseEventStream(text) as JsonRpcResponse;
-    }
+    const response = await fetchImpl(url, { ...init, signal: controller.signal });
+    return { status: response.status, text: await response.text() };
   } catch (err) {
-    if (err instanceof SearchProviderError) throw err;
     if (controller.signal.aborted && controller.signal.reason instanceof Error && controller.signal.reason.message === "timeout") {
       throw new SearchProviderError(provider, "timeout", `${provider} request exceeded ${timeoutMs} ms`);
     }
@@ -50,6 +32,36 @@ export async function postJsonRpc(
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+export async function postJsonRpc(
+  url: string,
+  payload: unknown,
+  headers: Record<string, string>,
+  timeoutMs: number,
+  provider: string,
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch,
+): Promise<JsonRpcResponse> {
+  const { status, text } = await requestText(
+    url,
+    { method: "POST", headers, body: JSON.stringify(payload) },
+    timeoutMs,
+    provider,
+    signal,
+    fetchImpl,
+  );
+  if (status === 429) {
+    throw new SearchProviderError(provider, "rate-limited", `HTTP 429 from ${provider}`);
+  }
+  if (status !== 200) {
+    throw new SearchProviderError(provider, "network", `HTTP ${status} from ${provider}`);
+  }
+  try {
+    return JSON.parse(text) as JsonRpcResponse;
+  } catch {
+    return parseEventStream(text) as JsonRpcResponse;
   }
 }
 

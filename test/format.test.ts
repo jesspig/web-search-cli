@@ -5,7 +5,7 @@ const sample: SearchOutput = {
   query: "bun",
   provider: "exa-mcp",
   results: [{ title: "Bun", url: "https://bun.sh", snippet: "Fast runtime", publishedAt: "2026-01-01" }],
-  meta: { durationMs: 12, attempted: ["exa-mcp"] },
+  meta: { durationMs: 12, attempted: ["exa-mcp"], fallbacks: [] },
   warnings: [],
 };
 

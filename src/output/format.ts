@@ -1,10 +1,11 @@
 import type { OutputFormat, SearchResult } from "../core/types.ts";
+import type { RouteFallback } from "../core/router.ts";
 
 export interface SearchOutput {
   query: string;
   provider: string;
   results: SearchResult[];
-  meta: { durationMs: number; attempted: string[] };
+  meta: { durationMs: number; attempted: string[]; fallbacks: RouteFallback[] };
   warnings: string[];
 }
 

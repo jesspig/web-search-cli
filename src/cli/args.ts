@@ -7,6 +7,7 @@ export interface ParsedArgs {
   command: CommandName;
   query?: string;
   stdin: boolean;
+  noFallback: boolean;
   provider?: string[];
   limit?: number;
   freshness?: Freshness;
@@ -26,12 +27,16 @@ Usage:
   web-search-cli help
   web-search-cli version
 
+Keyless providers (auto fallback order):
+  exa-mcp, duckduckgo, keenable, degoog
+
 Search options:
   -p, --provider <name[,name]>   Provider order (default: auto)
   -n, --limit <1..20>            Results per query (default: 5)
   --freshness <day|week|month|year>
   --domain <domain[,domain]>     Restrict to domains (site:)
   --exclude-domain <domain>      Exclude domains (-site:)
+  --no-fallback                  Try only the first selected provider
   --stdin                        Read one query per line from stdin (jsonl output)
   --format <json|jsonl|md|text>  Output format (default: json)
   --timeout <ms>                 Request timeout (default: 20000)
@@ -44,24 +49,28 @@ const FRESHNESS_VALUES: readonly Freshness[] = ["day", "week", "month", "year"];
 const FORMAT_VALUES: readonly OutputFormat[] = ["json", "jsonl", "md", "text"];
 
 export function parseArgs(argv: readonly string[]): ParsedArgs {
-  if (argv.length === 0) return { command: "help", stdin: false };
+  if (argv.length === 0) return { command: "help", stdin: false, noFallback: false };
   const first = argv[0];
-  if (first === "help" || first === "-h" || first === "--help") return { command: "help", stdin: false };
-  if (first === "version" || first === "-v" || first === "--version") return { command: "version", stdin: false };
+  if (first === "help" || first === "-h" || first === "--help") return { command: "help", stdin: false, noFallback: false };
+  if (first === "version" || first === "-v" || first === "--version") return { command: "version", stdin: false, noFallback: false };
   if (first !== "search" && first !== "providers" && first !== "doctor") {
     throw new CliError(2, "INVALID_ARGUMENTS", `Unknown command: ${first}`);
   }
 
-  const args: ParsedArgs = { command: first, stdin: false };
+  const args: ParsedArgs = { command: first, stdin: false, noFallback: false };
   const positional: string[] = [];
 
   for (let i = 1; i < argv.length; i++) {
     const token = argv[i];
     if (token === undefined) continue;
-    if (token === "--help" || token === "-h") return { command: "help", stdin: false };
-    if (token === "--version" || token === "-v") return { command: "version", stdin: false };
+    if (token === "--help" || token === "-h") return { command: "help", stdin: false, noFallback: false };
+    if (token === "--version" || token === "-v") return { command: "version", stdin: false, noFallback: false };
     if (token === "--stdin") {
       args.stdin = true;
+      continue;
+    }
+    if (token === "--no-fallback") {
+      args.noFallback = true;
       continue;
     }
     if (!token.startsWith("-")) {

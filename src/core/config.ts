@@ -7,6 +7,8 @@ export interface CliConfig {
   limit?: number;
   timeoutMs?: number;
   exaMcpUrl?: string;
+  keenableUrl?: string;
+  degoogBaseUrl?: string;
 }
 
 export function resolveConfigPath(): string {
