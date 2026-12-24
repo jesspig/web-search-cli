@@ -6,6 +6,7 @@ export interface CliConfig {
   provider?: string;
   limit?: number;
   timeoutMs?: number;
+  searxngBaseUrl?: string;
   exaMcpUrl?: string;
   keenableUrl?: string;
   degoogBaseUrl?: string;

@@ -5,7 +5,7 @@ export interface SearchOutput {
   query: string;
   provider: string;
   results: SearchResult[];
-  meta: { durationMs: number; attempted: string[]; fallbacks: RouteFallback[] };
+  meta: { durationMs: number; attempted: string[]; fallbacks: RouteFallback[]; cached?: boolean };
   warnings: string[];
 }
 

@@ -4,6 +4,7 @@ import type { ParsedArgs } from "../cli/args.ts";
 import { htmlToMarkdown } from "../util/html-to-markdown.ts";
 import { UnsafeUrlError, validateRemoteUrl } from "../util/ssrf.ts";
 import { clampText } from "../util/text.ts";
+import { cacheKey, readCache, writeCache } from "../util/cache.ts";
 
 const MAX_REDIRECTS = 5;
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -17,13 +18,14 @@ export interface FetchOutput {
   title: string;
   contentType: string;
   content: string;
-  meta: { durationMs: number; status: number; chars: number };
+  meta: { durationMs: number; status: number; chars: number; cached?: boolean };
 }
 
 export interface FetchDeps {
   fetchImpl?: typeof fetch;
   now: () => number;
   checkDns?: boolean;
+  cacheDir?: string;
 }
 
 export async function runFetch(args: ParsedArgs, config: CliConfig, deps: FetchDeps): Promise<string> {
@@ -35,8 +37,15 @@ export async function runFetch(args: ParsedArgs, config: CliConfig, deps: FetchD
   const maxChars = args.maxChars ?? DEFAULT_MAX_CHARS;
   const fetchImpl = deps.fetchImpl ?? fetch;
   const started = deps.now();
+  const key = cacheKey("fetch", { url: args.url, maxChars, redirects: args.redirects });
 
   try {
+    if (!args.noCache) {
+      const cached = readCache<FetchOutput>(key, deps.cacheDir, started);
+      if (cached) {
+        return formatFetchOutput({ ...cached, meta: { ...cached.meta, durationMs: 0, cached: true } }, format);
+      }
+    }
     let current = await validateRemoteUrl(args.url, deps.checkDns ?? true);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const response = await fetchImpl(current.href, {
@@ -83,8 +92,9 @@ export async function runFetch(args: ParsedArgs, config: CliConfig, deps: FetchD
         title: document.title,
         contentType,
         content: document.markdown,
-        meta: { durationMs: deps.now() - started, status: response.status, chars: document.markdown.length },
+        meta: { durationMs: deps.now() - started, status: response.status, chars: document.markdown.length, cached: false },
       };
+      if (!args.noCache) writeCache(key, output, deps.cacheDir, deps.now());
       return formatFetchOutput(output, format);
     }
     throw new Error(`Too many redirects (max ${MAX_REDIRECTS})`);

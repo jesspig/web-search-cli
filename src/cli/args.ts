@@ -1,14 +1,16 @@
 import type { Freshness, OutputFormat } from "../core/types.ts";
 import { CliError } from "./error.ts";
 
-export type CommandName = "search" | "fetch" | "providers" | "doctor" | "help" | "version";
+export type CommandName = "search" | "fetch" | "providers" | "doctor" | "config" | "cache" | "help" | "version";
 
 export interface ParsedArgs {
   command: CommandName;
+  action?: string;
   query?: string;
   url?: string;
   redirects?: "same-origin";
   maxChars?: number;
+  noCache: boolean;
   stdin: boolean;
   noFallback: boolean;
   provider?: string[];
@@ -28,19 +30,22 @@ Usage:
   web-search-cli fetch <url> [options]
   web-search-cli providers [options]
   web-search-cli doctor [options]
+  web-search-cli config <path|init>
+  web-search-cli cache <stats|clear>
   web-search-cli help
   web-search-cli version
 
 Keyless providers (auto fallback order):
-  exa-mcp, duckduckgo, keenable, degoog
+  searxng (when configured), exa-mcp, duckduckgo, keenable, degoog
 
-Search options:
+Options:
   -p, --provider <name[,name]>   Provider order (default: auto)
   -n, --limit <1..20>            Results per query (default: 5)
   --freshness <day|week|month|year>
   --domain <domain[,domain]>     Restrict to domains (site:)
   --exclude-domain <domain>      Exclude domains (-site:)
   --no-fallback                  Try only the first selected provider
+  --no-cache                     Bypass cache for this call
   --stdin                        Read one query per line from stdin (jsonl output)
   --format <json|jsonl|md|text>  Output format (default: json)
   --timeout <ms>                 Request timeout (default: 20000)
@@ -53,30 +58,42 @@ Search options:
 
 const FRESHNESS_VALUES: readonly Freshness[] = ["day", "week", "month", "year"];
 const FORMAT_VALUES: readonly OutputFormat[] = ["json", "jsonl", "md", "text"];
+const ACTIONS: Record<string, readonly string[]> = {
+  config: ["path", "init"],
+  cache: ["stats", "clear"],
+};
+
+function emptyArgs(command: CommandName): ParsedArgs {
+  return { command, noCache: false, stdin: false, noFallback: false };
+}
 
 export function parseArgs(argv: readonly string[]): ParsedArgs {
-  if (argv.length === 0) return { command: "help", stdin: false, noFallback: false };
+  if (argv.length === 0) return emptyArgs("help");
   const first = argv[0];
-  if (first === "help" || first === "-h" || first === "--help") return { command: "help", stdin: false, noFallback: false };
-  if (first === "version" || first === "-v" || first === "--version") return { command: "version", stdin: false, noFallback: false };
-  if (first !== "search" && first !== "fetch" && first !== "providers" && first !== "doctor") {
+  if (first === "help" || first === "-h" || first === "--help") return emptyArgs("help");
+  if (first === "version" || first === "-v" || first === "--version") return emptyArgs("version");
+  if (first !== "search" && first !== "fetch" && first !== "providers" && first !== "doctor" && first !== "config" && first !== "cache") {
     throw new CliError(2, "INVALID_ARGUMENTS", `Unknown command: ${first}`);
   }
 
-  const args: ParsedArgs = { command: first, stdin: false, noFallback: false };
+  const args = emptyArgs(first);
   const positional: string[] = [];
 
   for (let i = 1; i < argv.length; i++) {
     const token = argv[i];
     if (token === undefined) continue;
-    if (token === "--help" || token === "-h") return { command: "help", stdin: false, noFallback: false };
-    if (token === "--version" || token === "-v") return { command: "version", stdin: false, noFallback: false };
+    if (token === "--help" || token === "-h") return emptyArgs("help");
+    if (token === "--version" || token === "-v") return emptyArgs("version");
     if (token === "--stdin") {
       args.stdin = true;
       continue;
     }
     if (token === "--no-fallback") {
       args.noFallback = true;
+      continue;
+    }
+    if (token === "--no-cache") {
+      args.noCache = true;
       continue;
     }
     if (!token.startsWith("-")) {
@@ -172,6 +189,11 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       throw new CliError(2, "INVALID_ARGUMENTS", "fetch requires exactly one URL");
     }
     args.url = positional[0];
+  } else if (args.command === "config" || args.command === "cache") {
+    if (positional.length !== 1 || !ACTIONS[args.command]?.includes(positional[0] ?? "")) {
+      throw new CliError(2, "INVALID_ARGUMENTS", `${args.command} requires one of: ${ACTIONS[args.command]?.join(", ")}`);
+    }
+    args.action = positional[0];
   } else if (positional.length > 0) {
     throw new CliError(2, "INVALID_ARGUMENTS", `Unexpected argument: ${positional[0]}`);
   }

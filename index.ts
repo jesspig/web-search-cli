@@ -7,6 +7,9 @@ import { runSearch } from "./src/commands/search.ts";
 import { runFetch } from "./src/commands/fetch.ts";
 import { runProviders } from "./src/commands/providers.ts";
 import { runDoctor } from "./src/commands/doctor.ts";
+import { runConfig } from "./src/commands/config-cmd.ts";
+import { runCache } from "./src/commands/cache-cmd.ts";
+import { resolveCacheDir } from "./src/util/cache.ts";
 import { formatErrorOutput } from "./src/output/format.ts";
 import type { OutputFormat } from "./src/core/types.ts";
 
@@ -31,6 +34,14 @@ async function main(): Promise<void> {
       process.stdout.write("web-search-cli 0.1.0\n");
       return;
     }
+    if (args.command === "config") {
+      process.stdout.write(`${runConfig(args.action ?? "path", args.configPath ?? resolveConfigPath(), format)}\n`);
+      return;
+    }
+    if (args.command === "cache") {
+      process.stdout.write(`${runCache(args.action ?? "stats", format)}\n`);
+      return;
+    }
     const config = loadConfig(args.configPath ?? resolveConfigPath());
     const providers = buildProviders(config);
     switch (args.command) {
@@ -44,7 +55,7 @@ async function main(): Promise<void> {
         return;
       }
       case "fetch": {
-        const text = await runFetch(args, config, { now: () => Date.now() });
+        const text = await runFetch(args, config, { now: () => Date.now(), cacheDir: resolveCacheDir() });
         process.stdout.write(`${text}\n`);
         return;
       }
@@ -53,6 +64,7 @@ async function main(): Promise<void> {
           providers,
           readStdin,
           now: () => Date.now(),
+          cacheDir: resolveCacheDir(),
         });
         process.stdout.write(`${text}\n`);
         return;

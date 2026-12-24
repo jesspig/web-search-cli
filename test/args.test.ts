@@ -26,6 +26,14 @@ describe("parseArgs", () => {
     expect(() => parseArgs(["fetch", "https://bun.sh", "https://bun.com"])).toThrow("exactly one URL");
   });
 
+  test("parses config/cache actions and --no-cache", () => {
+    expect(parseArgs(["config", "path"]).action).toBe("path");
+    expect(parseArgs(["cache", "clear"]).action).toBe("clear");
+    expect(parseArgs(["search", "q", "--no-cache"]).noCache).toBe(true);
+    expect(() => parseArgs(["config", "bogus"])).toThrow("config requires");
+    expect(() => parseArgs(["cache", "bogus"])).toThrow("cache requires");
+  });
+
   test("defaults to help with no arguments", () => {
     expect(parseArgs([]).command).toBe("help");
     expect(parseArgs(["--help"]).command).toBe("help");
