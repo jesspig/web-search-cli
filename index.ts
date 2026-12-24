@@ -4,6 +4,7 @@ import { HELP_TEXT, parseArgs } from "./src/cli/args.ts";
 import { CliError, toCliError } from "./src/cli/error.ts";
 import { buildProviders } from "./src/core/registry.ts";
 import { runSearch } from "./src/commands/search.ts";
+import { runFetch } from "./src/commands/fetch.ts";
 import { runProviders } from "./src/commands/providers.ts";
 import { runDoctor } from "./src/commands/doctor.ts";
 import { formatErrorOutput } from "./src/output/format.ts";
@@ -40,6 +41,11 @@ async function main(): Promise<void> {
         const result = await runDoctor(providers, format, args.timeoutMs ?? config.timeoutMs ?? 10000, () => Date.now());
         process.stdout.write(`${result.text}\n`);
         if (!result.ok) process.exitCode = 3;
+        return;
+      }
+      case "fetch": {
+        const text = await runFetch(args, config, { now: () => Date.now() });
+        process.stdout.write(`${text}\n`);
         return;
       }
       case "search": {
