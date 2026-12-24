@@ -17,6 +17,15 @@ describe("parseArgs", () => {
     expect(args.timeoutMs).toBe(5000);
   });
 
+  test("parses fetch url and options", () => {
+    const args = parseArgs(["fetch", "https://bun.sh/docs", "--redirects", "same-origin", "--max-chars", "2000", "--format", "md"]);
+    expect(args.command).toBe("fetch");
+    expect(args.url).toBe("https://bun.sh/docs");
+    expect(args.redirects).toBe("same-origin");
+    expect(args.maxChars).toBe(2000);
+    expect(() => parseArgs(["fetch", "https://bun.sh", "https://bun.com"])).toThrow("exactly one URL");
+  });
+
   test("defaults to help with no arguments", () => {
     expect(parseArgs([]).command).toBe("help");
     expect(parseArgs(["--help"]).command).toBe("help");
