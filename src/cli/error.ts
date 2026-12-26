@@ -1,13 +1,13 @@
 import { SearchProviderError } from "../core/types.ts";
 
 export class CliError extends Error {
-  constructor(
-    readonly exitCode: number,
-    readonly code: string,
-    message: string,
-  ) {
+  readonly exitCode: number;
+  readonly code: string;
+  constructor(exitCode: number, code: string, message: string) {
     super(message);
     this.name = "CliError";
+    this.exitCode = exitCode;
+    this.code = code;
   }
 }
 

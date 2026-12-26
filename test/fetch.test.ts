@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./expect.ts";
 import { runFetch } from "../src/commands/fetch.ts";
 import { parseArgs } from "../src/cli/args.ts";
 import { CliError } from "../src/cli/error.ts";

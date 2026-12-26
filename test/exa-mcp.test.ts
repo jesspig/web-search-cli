@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./expect.ts";
 import { buildQuery, createExaMcpProvider, parseResults } from "../src/providers/exa-mcp.ts";
 import { SearchProviderError, type SearchOptions } from "../src/core/types.ts";
 

@@ -13,9 +13,9 @@ export interface CliConfig {
 }
 
 export function resolveConfigPath(): string {
-  const explicit = Bun.env.WEB_SEARCH_CLI_CONFIG;
+  const explicit = process.env.WEB_SEARCH_CLI_CONFIG;
   if (explicit) return explicit;
-  const xdg = Bun.env.XDG_CONFIG_HOME;
+  const xdg = process.env.XDG_CONFIG_HOME;
   return xdg
     ? join(xdg, "web-search-cli", "config.json")
     : join(homedir(), ".config", "web-search-cli", "config.json");

@@ -8,7 +8,7 @@ const COOLDOWN_MS = 30_000;
 const MAX_SNIPPET_CHARS = 500;
 
 export function createSearXNGProvider(options: { baseUrl?: string } = {}): SearchProvider {
-  const raw = (options.baseUrl ?? Bun.env.SEARXNG_BASE_URL ?? "").trim();
+  const raw = (options.baseUrl ?? process.env.SEARXNG_BASE_URL ?? "").trim();
   const baseUrl = normalizeBaseUrl(raw);
   return {
     name: "searxng",

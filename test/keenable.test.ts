@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, test } from "node:test";
+import { expect } from "./expect.ts";
 import { createKeenableProvider, parseJsonResults } from "../src/providers/keenable.ts";
 import { clearCooldowns, getCooldownRemaining } from "../src/util/cooldown.ts";
 import { SearchProviderError, type SearchOptions } from "../src/core/types.ts";

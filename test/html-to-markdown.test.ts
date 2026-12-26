@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./expect.ts";
 import { htmlToMarkdown } from "../src/util/html-to-markdown.ts";
 
 describe("htmlToMarkdown", () => {

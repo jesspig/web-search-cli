@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, test } from "node:test";
+import { expect } from "./expect.ts";
 import { routeSearch, selectProviders } from "../src/core/router.ts";
 import { clearCooldowns, markCooldown } from "../src/util/cooldown.ts";
 import { SearchProviderError, type SearchOptions, type SearchProvider, type SearchResponse } from "../src/core/types.ts";
