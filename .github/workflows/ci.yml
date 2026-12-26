@@ -1,0 +1,68 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [develop, main, 'feature/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Test
+        run: bun run test
+      - name: Build
+        run: bun run build
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.os }}
+          path: |
+            dist/web-search-cli
+            dist/web-search-cli.exe
+          if-no-files-found: error
+
+  release:
+    name: publish release
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: artifacts
+          merge-multiple: false
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist/release
+          find artifacts -type f \( -name 'web-search-cli' -o -name 'web-search-cli.exe' \) -print0 |
+            while IFS= read -r -d '' f; do
+              name="$(basename "$(dirname "$(dirname "$f")")")-$(basename "$f")"
+              cp "$f" "dist/release/$name"
+            done
+          gh release create "${GITHUB_REF_NAME}" dist/release/* --generate-notes
