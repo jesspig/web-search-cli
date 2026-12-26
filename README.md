@@ -50,10 +50,15 @@ node index.ts search '今天北京的天气' --limit 5
 bun index.ts search '今天北京的天气' --limit 5
 ```
 
-### 编译单文件（可选，需 Bun）
+### 构建产物
+
+`bin` 指向仓库内置的 `dist/index.js`（Node.js 格式单文件 JS），因此无论通过 `npx`、`bunx` 还是全局安装执行，都不需要本地编译步骤。
+
+如需重新生成构建产物（需 Bun）：
 
 ```bash
-bun run build          # 生成 dist/web-search-cli.exe（或对应平台可执行文件）
+npm run build:js     # 生成 dist/index.js
+bun run build        # 同时生成 dist/index.js 与 dist/web-search-cli.exe（单文件可执行程序）
 dist/web-search-cli.exe search 'rust async runtime' -n 3
 ```
 
@@ -149,7 +154,7 @@ web-search-cli doctor
 npm run typecheck   # tsc --noEmit
 npm test            # Node.js 测试（node --test）
 npm run test:bun    # Bun 测试（bun test）
-npm run build       # Bun 编译单文件可执行文件
+npm run build       # 生成 dist/index.js 与 Bun 单文件可执行文件
 ```
 
 ## 已知限制
