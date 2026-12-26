@@ -31,14 +31,6 @@ jobs:
         run: bun run test
       - name: Build
         run: bun run build
-      - name: Upload binary
-        uses: actions/upload-artifact@v4
-        with:
-          name: binary-${{ matrix.os }}
-          path: |
-            dist/web-search-cli
-            dist/web-search-cli.exe
-          if-no-files-found: error
 
   release:
     name: publish release
@@ -49,20 +41,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Download binaries
-        uses: actions/upload-artifact@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          name: release-assets
-          path: artifacts
-          merge-multiple: false
+          bun-version: '1.4.5'
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build
+        run: bun run build
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p dist/release
-          find artifacts -type f \( -name 'web-search-cli' -o -name 'web-search-cli.exe' \) -print0 |
-            while IFS= read -r -d '' f; do
-              name="$(basename "$(dirname "$(dirname "$f")")")-$(basename "$f")"
-              cp "$f" "dist/release/$name"
-            done
-          gh release create "${GITHUB_REF_NAME}" dist/release/* --generate-notes
+        run: gh release create "${GITHUB_REF_NAME}" dist/web-search-cli* --generate-notes
