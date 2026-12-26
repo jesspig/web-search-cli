@@ -1,7 +1,7 @@
 {
   "name": "web-search-cli",
   "version": "0.1.0",
-  "description": "Keyless web search CLI for agents without built-in web access, built with Bun and TypeScript",
+  "description": "Keyless web search CLI for agents without built-in web access, runs on Node.js and Bun",
   "module": "index.ts",
   "type": "module",
   "private": true,
@@ -10,24 +10,24 @@
     "url": "git+https://github.com/jesspig/web-search-cli.git"
   },
   "homepage": "https://github.com/jesspig/web-search-cli#readme",
-  "keywords": ["cli", "web-search", "agent", "bun", "keyless"],
+  "keywords": ["cli", "web-search", "agent", "node", "bun", "keyless"],
   "bin": {
     "web-search-cli": "./index.ts"
   },
   "files": ["index.ts", "src", "README.md", "bun.lock"],
   "scripts": {
-    "start": "bun run index.ts",
-    "test": "bun test",
-    "typecheck": "bun check",
+    "start": "node index.ts",
+    "test": "node --test test/*.test.ts",
+    "test:bun": "bun test",
+    "typecheck": "tsc --noEmit",
     "build": "bun build index.ts --compile --outfile dist/web-search-cli"
   },
   "engines": {
+    "node": ">=22.18.0",
     "bun": ">=1.2.0"
   },
   "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
+    "@types/node": "^22",
     "typescript": "^7"
   }
 }

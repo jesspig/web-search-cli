@@ -2,51 +2,55 @@
 
 [![CI/CD](https://github.com/jesspig/web-search-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/jesspig/web-search-cli/actions/workflows/ci.yml)
 
-面向没有内置联网搜索能力（或联网搜索不可用）的 Agent 的命令行联网工具。基于 Bun + TypeScript，**零 API Key、零登录**即可搜索，Agent 只需能执行 shell 命令即可获取实时网络信息。
+面向没有内置联网搜索能力（或联网搜索不可用）的 Agent 的命令行联网工具。基于 Node.js + TypeScript，**同时兼容 Bun**，**零 API Key、零登录**即可搜索，Agent 只需能执行 shell 命令即可获取实时网络信息。
 
 ## 特性
 
 - **免 Key 多引擎与自动回退**：`searxng`（配置后优先）→ `exa-mcp` → `duckduckgo` → `keenable` → `degoog`；单引擎超时、限流或反爬时自动切换，并记录回退原因与冷却状态。
+- **双运行时**：同一份源码可在 Node.js ≥ 22.18 与 Bun ≥ 1.2 下直接执行，无需编译或额外配置。
 - **Agent 友好输出**：默认向 stdout 输出纯 JSON，诊断信息走 stderr；失败时 stdout 仍是合法 JSON 错误对象，并配套固定退出码。
 - **网页正文抓取**：`fetch` 将 HTML 页面转为 Markdown，含 SSRF 校验、重定向约束与内容大小/类型限制。
 - **短 TTL 缓存**：默认 10 分钟本地缓存，可单次绕过或手动统计/清理。
-- **零运行时第三方依赖**：仅依赖 Bun 内置能力与 Node 标准库。
+- **零运行时第三方依赖**：仅依赖 Node.js 标准库与 Web API。
 
-## 安装（Bun）
+## 安装与执行
 
-需要 Bun ≥ 1.2，运行时零第三方依赖。
+### Node.js / npx（无需安装）
+
+需要 Node.js ≥ 22.18（原生 TypeScript 类型剥离；推荐 Node.js 24+）：
 
 ```bash
-# 从 GitHub 全局安装
-bun install -g github:jesspig/web-search-cli
-web-search-cli search '今天北京的天气' --limit 5
-
-# 或克隆源码后本地链接
-git clone https://github.com/jesspig/web-search-cli.git
-cd web-search-cli
-bun install
-bun link
+npx github:jesspig/web-search-cli search '今天北京的天气' --limit 5 --format md
+npx github:jesspig/web-search-cli --version
 ```
 
-### 直接用 bunx 执行
+也可全局安装：
 
-无需全局安装，可直接通过 `bunx` 从 GitHub 运行：
+```bash
+npm install -g github:jesspig/web-search-cli
+web-search-cli search '今天北京的天气' --limit 5
+```
+
+### Bun / bunx（无需安装）
+
+需要 Bun ≥ 1.2：
 
 ```bash
 bunx github:jesspig/web-search-cli search '今天北京的天气' --limit 5 --format md
-# 若已全局安装或执行过 bun link，也可直接：
-bunx web-search-cli search '今天北京的天气' --format json
+bun install -g github:jesspig/web-search-cli
 ```
 
-## 运行源码 / 编译单文件
-
-不需要 `npm install` 即可直接运行：
+### 克隆源码
 
 ```bash
-bun index.ts search 'Bun JavaScript runtime' --limit 5 --format json
+git clone https://github.com/jesspig/web-search-cli.git
+cd web-search-cli
+bun install        # 或 npm install
+node index.ts search '今天北京的天气' --limit 5
+bun index.ts search '今天北京的天气' --limit 5
 ```
 
-也可编译为单文件分发给 Agent 环境：
+### 编译单文件（可选，需 Bun）
 
 ```bash
 bun run build          # 生成 dist/web-search-cli.exe（或对应平台可执行文件）
@@ -82,15 +86,15 @@ dist/web-search-cli.exe search 'rust async runtime' -n 3
 | `--max-chars <n>` | `fetch` 输出字符上限，默认 100000 |
 | `--config <path>` | 指定配置文件 |
 
-示例：
+示例（以下用 `web-search-cli` 代指已安装命令，也可换成 `npx github:jesspig/web-search-cli`、`bunx github:jesspig/web-search-cli`、`node index.ts` 或 `bun index.ts`）：
 
 ```bash
-bun index.ts search 'TypeScript 5.9 release' -n 3 --freshness month --format md
-bun index.ts search 'rust async' --provider duckduckgo,keenable --timeout 10000
-printf 'bun docs\nbun test\n' | bun index.ts search --stdin --limit 2
-bun index.ts fetch 'https://bun.sh/docs' --max-chars 4000 --format md
-bun index.ts providers
-bun index.ts doctor
+web-search-cli search 'TypeScript 5.9 release' -n 3 --freshness month --format md
+web-search-cli search 'rust async' --provider duckduckgo,keenable --timeout 10000
+printf 'bun docs\nbun test\n' | web-search-cli search --stdin --limit 2
+web-search-cli fetch 'https://nodejs.org/docs' --max-chars 4000 --format md
+web-search-cli providers
+web-search-cli doctor
 ```
 
 ## 预期结果
@@ -115,7 +119,7 @@ bun index.ts doctor
 
 ## 配置与环境变量
 
-配置文件默认位于 `~/.config/web-search-cli/config.json`（`XDG_CONFIG_HOME` 或 `WEB_SEARCH_CLI_CONFIG` 可覆盖）。可用 `bun index.ts config init` 生成示例：
+配置文件默认位于 `~/.config/web-search-cli/config.json`（`XDG_CONFIG_HOME` 或 `WEB_SEARCH_CLI_CONFIG` 可覆盖）。可用 `web-search-cli config init` 生成示例：
 
 ```json
 {
@@ -126,7 +130,7 @@ bun index.ts doctor
 }
 ```
 
-- `searxngBaseUrl`：配置自托管 SearXNG 地址后，它成为自动回退链的第一顺位；为空则不启用。
+- `searxngBaseUrl` / `SEARXNG_BASE_URL`：配置自托管 SearXNG 地址后，它成为自动回退链的第一顺位；为空则不启用。
 - `degoogBaseUrl` / `DEGOOG_URL`：指向私有 degoog 实例，空字符串可显式禁用。
 - `exaMcpUrl` / `keenableUrl`：覆盖对应公共端点。
 - `WEB_SEARCH_CLI_CACHE_DIR`：覆盖缓存目录（默认 `~/.cache/web-search-cli`）。
@@ -137,14 +141,15 @@ bun index.ts doctor
 
 在 Agent 提示词中加入一条规则即可：
 
-> 遇到时效性或无法确认的信息时，执行 `bun index.ts search "<查询>" --format json`，读取 `results` 后再回答；需要读取原文时用 `bun index.ts fetch "<URL>" --format md`。
+> 遇到时效性或无法确认的信息时，执行 `npx github:jesspig/web-search-cli search "<查询>" --format json`，读取 `results` 后再回答；需要读取原文时用 `npx github:jesspig/web-search-cli fetch "<URL>" --format md`。若环境使用 Bun，可将 `npx` 换成 `bunx`。
 
 ## 开发
 
 ```bash
-bun run typecheck   # bun check
-bun run test        # bun test
-bun run build       # 编译单文件可执行文件
+npm run typecheck   # tsc --noEmit
+npm test            # Node.js 测试（node --test）
+npm run test:bun    # Bun 测试（bun test）
+npm run build       # Bun 编译单文件可执行文件
 ```
 
 ## 已知限制

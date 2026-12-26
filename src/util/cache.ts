@@ -19,7 +19,7 @@ export interface CacheStats {
 }
 
 export function resolveCacheDir(): string {
-  return Bun.env.WEB_SEARCH_CLI_CACHE_DIR || join(homedir(), ".cache", "web-search-cli");
+  return process.env.WEB_SEARCH_CLI_CACHE_DIR || join(homedir(), ".cache", "web-search-cli");
 }
 
 export function cacheKey(kind: string, payload: unknown): string {

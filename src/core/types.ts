@@ -41,12 +41,12 @@ export type ErrorKind =
   | "unsupported";
 
 export class SearchProviderError extends Error {
-  constructor(
-    readonly provider: string,
-    readonly kind: ErrorKind,
-    message: string,
-  ) {
+  readonly provider: string;
+  readonly kind: ErrorKind;
+  constructor(provider: string, kind: ErrorKind, message: string) {
     super(message);
     this.name = "SearchProviderError";
+    this.provider = provider;
+    this.kind = kind;
   }
 }

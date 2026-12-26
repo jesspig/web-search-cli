@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, test } from "node:test";
+import { expect } from "./expect.ts";
 import { createDegoogProvider, parseJsonResults } from "../src/providers/degoog.ts";
 import { clearCooldowns } from "../src/util/cooldown.ts";
 import { SearchProviderError, type SearchOptions } from "../src/core/types.ts";

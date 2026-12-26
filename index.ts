@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+#!/usr/bin/env node
 import { loadConfig, resolveConfigPath } from "./src/core/config.ts";
 import { HELP_TEXT, parseArgs } from "./src/cli/args.ts";
 import { CliError, toCliError } from "./src/cli/error.ts";
@@ -24,7 +24,7 @@ async function readStdin(): Promise<string> {
 async function main(): Promise<void> {
   let format: OutputFormat = "json";
   try {
-    const args = parseArgs(Bun.argv.slice(2));
+    const args = parseArgs(process.argv.slice(2));
     format = args.format ?? "json";
     if (args.command === "help") {
       process.stdout.write(HELP_TEXT);

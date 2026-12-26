@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, test } from "node:test";
+import { expect } from "./expect.ts";
 import { createDuckDuckGoProvider, parseDuckDuckGoHtml } from "../src/providers/duckduckgo.ts";
 import { buildDomainFilters } from "../src/util/domain.ts";
 import { clearCooldowns, getCooldownRemaining } from "../src/util/cooldown.ts";

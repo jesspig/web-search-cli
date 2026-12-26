@@ -9,7 +9,7 @@ const COOLDOWN_MS = 30_000;
 const MAX_SNIPPET_CHARS = 500;
 
 export function createDegoogProvider(options: { baseUrl?: string } = {}): SearchProvider {
-  const configured = options.baseUrl ?? Bun.env.DEGOOG_URL ?? DEFAULT_URL;
+  const configured = options.baseUrl ?? process.env.DEGOOG_URL ?? DEFAULT_URL;
   const baseUrl = normalizeBaseUrl(configured);
   return {
     name: "degoog",
