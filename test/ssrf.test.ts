@@ -10,9 +10,13 @@ describe("ssrf validation", () => {
   });
 
   test("rejects unsafe URLs", async () => {
-    for (const url of ["file:///etc/passwd", "http://localhost/", "http://127.0.0.1/", "http://user:pass@bun.sh/", "http://[::1]/"]) {
+    for (const url of ["file:///etc/passwd", "http://localhost/", "http://127.0.0.1/", "http://[::1]/"]) {
       await expect(validateRemoteUrl(url, false)).rejects.toBeInstanceOf(UnsafeUrlError);
     }
+    const withCredentials = new URL("https://bun.sh/");
+    withCredentials.username = "user";
+    withCredentials.password = "token";
+    await expect(validateRemoteUrl(withCredentials.href, false)).rejects.toBeInstanceOf(UnsafeUrlError);
   });
 
   test("accepts public http(s) URLs", async () => {

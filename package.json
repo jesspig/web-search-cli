@@ -1,16 +1,28 @@
 {
   "name": "web-search-cli",
+  "version": "0.1.0",
+  "description": "Keyless web search CLI for agents without built-in web access, built with Bun and TypeScript",
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jesspig/web-search-cli.git"
+  },
+  "homepage": "https://github.com/jesspig/web-search-cli#readme",
+  "keywords": ["cli", "web-search", "agent", "bun", "keyless"],
   "bin": {
     "web-search-cli": "./index.ts"
   },
+  "files": ["index.ts", "src", "README.md", "bun.lock"],
   "scripts": {
     "start": "bun run index.ts",
     "test": "bun test",
     "typecheck": "bun check",
     "build": "bun build index.ts --compile --outfile dist/web-search-cli"
+  },
+  "engines": {
+    "bun": ">=1.2.0"
   },
   "devDependencies": {
     "@types/bun": "latest"
