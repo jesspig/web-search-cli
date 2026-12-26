@@ -1,5 +1,7 @@
 # web-search-cli
 
+[![CI/CD](https://github.com/jesspig/web-search-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/jesspig/web-search-cli/actions/workflows/ci.yml)
+
 面向没有内置联网搜索能力（或联网搜索不可用）的 Agent 的命令行联网工具。基于 Bun + TypeScript，**零 API Key、零登录**即可搜索，Agent 只需能执行 shell 命令即可获取实时网络信息。
 
 ## 特性
@@ -10,9 +12,35 @@
 - **短 TTL 缓存**：默认 10 分钟本地缓存，可单次绕过或手动统计/清理。
 - **零运行时第三方依赖**：仅依赖 Bun 内置能力与 Node 标准库。
 
-## 运行
+## 安装（Bun）
 
-需要 Bun（开发环境为 1.4.5），不需要 `npm install` 即可运行：
+需要 Bun ≥ 1.2，运行时零第三方依赖。
+
+```bash
+# 从 GitHub 全局安装
+bun install -g github:jesspig/web-search-cli
+web-search-cli search '今天北京的天气' --limit 5
+
+# 或克隆源码后本地链接
+git clone https://github.com/jesspig/web-search-cli.git
+cd web-search-cli
+bun install
+bun link
+```
+
+### 直接用 bunx 执行
+
+无需全局安装，可直接通过 `bunx` 从 GitHub 运行：
+
+```bash
+bunx github:jesspig/web-search-cli search '今天北京的天气' --limit 5 --format md
+# 若已全局安装或执行过 bun link，也可直接：
+bunx web-search-cli search '今天北京的天气' --format json
+```
+
+## 运行源码 / 编译单文件
+
+不需要 `npm install` 即可直接运行：
 
 ```bash
 bun index.ts search 'Bun JavaScript runtime' --limit 5 --format json
